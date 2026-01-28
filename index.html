@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Newsroom Game</title>
+  <style>
+    body { background-color: #111827; color: white; font-family: 'Inter', sans-serif; margin: 0; padding: 1rem; position: relative; }
+    .main-layout-container { display: flex; justify-content: center; align-items: flex-start; gap: 2rem; margin-top: 2rem; }
+    .story-display-area { flex: 1; max-width: 450px; text-align: left; color: #f8b400; }
+    .story-display-area img { max-width: 100%; height: auto; border-radius: 8px; margin-bottom: 1rem; border: 4px solid #F8B400; }
+    .story-display-area h3 { font-size: 1.25rem; margin: 0 0 0.5rem 0; }
+    .story-display-area p { font-size: 1rem; color: #F5F5DC; margin: 0; line-height: 1.4; }
+    .game-area { flex: 1; max-width: 960px; display: flex; flex-direction: column; align-items: center; }
+    .game-container { position: relative; width: 100%; height: 600px; border: 4px solid white; border-radius: 1.5rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); background-color: #1f2937; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .agent-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 2rem; margin-bottom: 2rem; }
+    .agent-station { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.5rem 2.5rem; border-radius: 1rem; background-color: #3b82f6; transition: all 0.2s ease-in-out; cursor: pointer; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); min-width: 120px; }
+    .agent-station:hover { background-color: #2563eb; }
+    .agent-station.inactive { background-color: #4b5563; cursor: not-allowed; opacity: 0.4; box-shadow: none; }
+    .agent-station.inactive:hover { background-color: #4b5563; }
+    .agent-station.ready-to-praise { background-color: #10b981; }
+    .agent-station.ready-to-praise:hover { background-color: #059669; }
+    .agent-icon { font-size: 3rem; position: relative; z-index: 10; }
+    .agent-name { font-size: 0.875rem; margin-top: 0.5rem; font-weight: bold; line-height: 1.25; color: #e5e7eb; }
+    .agent-title { font-size: 0.75rem; color: #d1d5db; margin-top: 0.25rem; }
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); display: none; align-items: center; justify-content: center; z-index: 50; padding: 1rem; }
+    .modal-content { background-color: #1f2937; color: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); max-width: 480px; width: 100%; border: 1px solid #374151; position: relative; text-align: left; }
+    .story-choice-content { background-color: #1f2937; color: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); max-width: 480px; width: 100%; border: 1px solid #374151; position: relative; text-align: center; }
+    .modal-header { font-size: 1.25rem; font-weight: bold; margin-bottom: 0.5rem; display: flex; align-items: center; }
+    .story-choice-header { font-size: 1.25rem; font-weight: bold; margin-bottom: 0.5rem; display: flex; flex-direction: column; align-items: center; }
+    .modal-icon { margin-right: 0.5rem; font-size: 2rem; }
+    .modal-description { color: #d1d5db; line-height: 1.625; margin-bottom: 1.5rem; }
+    .close-button { width: 100%; background-color: #dc2626; color: white; padding: 0.5rem 1rem; border-radius: 0.75rem; transition-property: background-color; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; border: none; cursor: pointer; }
+    .close-button:hover { background-color: #b91c1c; }
+    .controls { margin-top: 2rem; }
+    .reset-button { background-color: #1c94b9; color: white; padding: 0.5rem 1rem; border-radius: 0.75rem; border: none; cursor: pointer; transition: background-color 0.2s ease-in-out; }
+    .reset-button:hover { background-color: #1a7b9c; }
+    .read-story-button, .story-choice-button { background-color: #10b981; color: white; padding: 0.5rem 1rem; border-radius: 0.75rem; border: none; cursor: pointer; transition: background-color 0.2s ease-in-out; margin-top: 1rem; display: block; width: 100%; font-weight: bold; }
+    .read-story-button:hover, .story-choice-button:hover { background-color: #059669; }
+    .story-choice-button-container { display: flex; flex-direction: column; gap: 0.5rem; }
+    .document-modal-content { background-color: #1f2937; color: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); max-width: 600px; max-height: 80vh; overflow-y: auto; width: 100%; border: 1px solid #374151; position: relative; text-align: left; }
+    .document-modal-content h2 { text-align: center; margin-bottom: 1.5rem; font-size: 1.5rem; }
+    .document-modal-content p, .document-modal-content ul { color: #d1d5db; line-height: 1.6; margin-bottom: 1rem; }
+    .document-modal-content ul { list-style-type: disc; padding-left: 1.5rem; }
+    .document-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+    .story-corkboard { position: absolute; top: 0; left: 0; right: 0; height: 150px; background-color: #964B00; border-bottom: 5px solid #5A350A; z-index: -1; }
+    .logo-container { margin-bottom: 2rem; text-align: center; }
+    .logo-container h1 { font-size: 2rem; font-weight: bold; letter-spacing: 0.2rem; color: #f8b400; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5); }
+    .deadline-clock { position: absolute; bottom: 2rem; left: 2rem; background-color: #212121; color: #00FF00; font-family: 'Courier New', monospace; padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 1.5rem; border: 2px solid #00FF00; }
+  </style>
+</head>
+<body>
+  <div class="story-corkboard" id="corkboard" style="display: none;"></div>
+
+  <div class="logo-container" id="logo-container">
+    <h1>TOTAL LOCAL SIMULATION</h1>
+  </div>
+
+  <div class="main-layout-container">
+      <div class="story-display-area" id="story-display" style="display: none;">
+      </div>
+
+      <div class="game-area">
+          <div class="game-container">
+            <div class="agent-row" id="row-1"></div>
+            <div class="agent-row" id="row-2"></div>
+            <div class="agent-row" id="row-3"></div>
+            <div class="deadline-clock" id="deadline-clock">00:00</div>
+          </div>
+        
+          <div class="controls">
+            <button id="reset-button" class="reset-button">Reset Simulation</button>
+          </div>
+      </div>
+  </div>
+
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal-content">
+      <h3 id="modal-title" class="modal-header"></h3>
+      <p id="modal-description" class="modal-description"></p>
+      <button id="modal-story-button" class="read-story-button" style="display: none;">Read the Story</button>
+      <button id="modal-doc-button" class="read-story-button" style="display: none;">View Document</button>
+      <button id="modal-close-button" class="close-button">Close</button>
+    </div>
+  </div>
+
+  <div id="story-choice-overlay" class="modal-overlay">
+    <div class="story-choice-content">
+        <h3 class="story-choice-header"><span class="modal-icon">👩🏻‍🎓</span>Chloe, Story Analyst</h3>
+        <p>The numbers don't lie. I've found two story arcs with the highest probability of impact. Choose your quest.</p>
+        <div class="story-choice-button-container">
+            <button class="story-choice-button" id="choice-1">The Newtown DA: The People vs. The Tower</button>
+            <button class="story-choice-button" id="choice-2">The Leichhardt Oval Upgrade: A Ticking Financial Bomb?</button>
+        </div>
+    </div>
+  </div>
+  
+  <div id="document-overlay" class="modal-overlay">
+      <div class="document-modal-content">
+          <h2 id="document-title"></h2>
+          <div id="document-content"></div>
+          <div class="document-controls">
+              <button id="prev-page" class="read-story-button" style="display:none;">Previous</button>
+              <span id="page-counter" style="display:none;"></span>
+              <button id="next-page" class="read-story-button" style="display:none;">Next</button>
+          </div>
+          <button id="document-close-button" class="close-button" style="margin-top: 1rem;">Close</button>
+      </div>
+  </div>
+
+  <script>
+    let currentStage = 0;
+    let questionsAgentClickedCount = 0;
+    const TOTAL_QUESTIONS_AGENTS = 2;
+    let chloeSelected = false;
+    let samStoryWritten = false;
+    let benStoryWritten = false;
+    let selectedStory = null;
+    let alexCurrentPage = 0;
+    
+    const minutesPages = [
+      `<p>6.1 Minutes of the Local Planning Committee Meeting - April 2026:<br>Recommendation: Adoption of the revised draft Local Environmental Plan (LEP) for public exhibition.<br>Details: The LEP aims to harmonize planning controls across the former council areas of Ashfield, Leichhardt, and Marrickville. Key changes include new provisions for heritage conservation areas in Petersham and height limits for commercial buildings along Parramatta Road.</p>`,
+      `<p>6.2 Minutes of the Corporate and Community Services Committee Meeting - April 2026:<br>Recommendation: Approval of the budget for the Leichhardt Oval sports field upgrade.<br>Details: The report outlines a $5 million project to replace the synthetic turf, install new floodlights, and upgrade the spectator seating at Leichhardt Oval #2. Funding is to be sourced from a combination of state government grants and council reserves.</p>`,
+      `<p>7.1 Proposal for a Shared Pedestrian and Cycle Path along the Cooks River:<br>Report: This report details a feasibility study for a new path connecting Tempe Reserve to the existing cycle network near Canterbury Road. The path is intended to improve active transport links and recreational opportunities.<br>Recommendation: Council to endorse the plan and allocate $150,000 for detailed design and community consultation.</p>`
+    ];
+
+    // FIX 1: Advice is now part of the story object, not the agent.
+    const stories = {
+      'newtown': {
+        title: "The Newtown DA: The People vs. The Tower",
+        summary: "A battle over a new mixed-use tower is set to dominate the local headlines.",
+        image: "https://total-local-agent-simulation.s3.ap-southeast-2.amazonaws.com/newtown_banner.png",
+        advice: `<p>My analysis indicates the **Newtown DA** is our strongest lead. Here's why:</p><ol><li>**High Conflict:** It pits a large-scale developer against local residents, a classic David vs. Goliath narrative.</li><li>**Community Impact:** The story touches on traffic, heritage, and quality of life, which are highly relatable concerns.</li><li>**Clear Stakes:** The outcome of the DA directly impacts the character and future of a well-known area.</li></ol><p>While the other topics are interesting, this one has the highest potential for reader engagement and provides a clear hero/villain dynamic.</p>`,
+        sam: { title: "DRAFT: Newtown Development Application Approved Amid Community Concerns", content: `A controversial development application for a five-storey mixed-use building in Newtown was conditionally approved by the Inner West Council at its May 2026 meeting, despite significant community opposition. The proposal, located at 12-16 Station Street, includes 40 residential apartments and ground-floor retail space.\n\nThe council's decision comes after a public exhibition period where residents raised concerns about the project’s potential impact on local heritage, traffic congestion, and overshadowing of nearby properties. The council report recommended approval subject to a detailed traffic management plan and a financial contribution from the developer.\n\nLocal residents expressed disappointment with the outcome, arguing that the developer’s plans did not adequately address the community’s concerns. The approval marks a key step forward for the developer but leaves many in the community questioning the council’s commitment to preserving the area's character.` },
+        ben: { title: "FINAL: Council Greenlights Newtown Tower Amid Traffic Fears", content: `NEWTOWN – Inner West Council has approved a new five-storey residential tower in Newtown, sparking outrage among local residents who fear the project will worsen traffic congestion and impact the area’s unique heritage.\n\nThe development at 12-16 Station Street, which will include 40 apartments and retail space, was given conditional approval at Tuesday's council meeting. The decision ignored many public submissions that warned of increased traffic and overshadowing.\n\nDespite the backlash, the council's report cited a financial contribution from the developer toward local infrastructure as a key factor in the approval. Critics argue that the payment is a poor substitute for the preservation of the community's character.\n\nThe decision has left many residents feeling betrayed by the council, with one local saying, "They've prioritized a developer's profits over the concerns of the people who live here."` }
+      },
+      'leichhardt': {
+        title: "Leichhardt Oval Upgrade: A Ticking Financial Bomb?",
+        summary: "A $5 million stadium upgrade is raising questions about council spending and priorities.",
+        image: "https://total-local-agent-simulation.s3.ap-southeast-2.amazonaws.com/leichhardt_banner.png",
+        advice: `<p>My analysis indicates the **Leichhardt Oval Upgrade** is a strong secondary lead. Here's the breakdown:</p><ol><li>**High Conflict:** This story pits a major capital works project against other essential community services, raising questions of fiscal responsibility.</li><li>**Community Impact:** It affects all taxpayers whose reserve funds are being used, as well as local sports clubs who will benefit. This creates a natural tension.</li><li>**Clear Stakes:** The core question is whether this is a prudent investment in community infrastructure or a misuse of public funds. This is a powerful angle.</li></ol><p>This story has strong potential due to its financial implications and the debate over council priorities.</p>`,
+        sam: { title: "DRAFT: Leichhardt Oval Budget Approved Despite Opposition", content: `The Inner West Council has approved a controversial $5 million budget for the upgrade of Leichhardt Oval #2, with funding to be sourced from a combination of state government grants and council reserves. The decision, made at a council meeting in May 2026, was met with a divided response from the community.\n\nThe project, which includes a new synthetic turf, upgraded floodlights, and improved spectator seating, has been criticized by some community groups who argue the funds could be better spent on other local services. The council report detailed the project's scope and funding model, but did not address concerns about the long-term financial viability of the project.\n\nWhile supporters of the upgrade praised the council’s commitment to local sport, opponents expressed dismay, stating that the project represents an irresponsible use of taxpayer money. The approval marks the beginning of a new chapter for the local sports ground, but also for a growing debate over council spending.` },
+        ben: { title: "FINAL: The $5 Million Tackle: Is Leichhardt Oval a Money Pit?", content: `LEICHHARDT – In a move that has outraged fiscal watchdogs, the Inner West Council has greenlit a $5 million upgrade for Leichhardt Oval #2, with a significant chunk of the funding coming directly from local reserves. The decision has sparked a heated debate over whether the council is prioritizing sporting facilities over essential community services.\n\nThe project will see a synthetic turf, floodlights, and new seating installed. But critics are asking: at what cost? An internal report outlines the funding, but provides little detail on the long-term financial strain it may cause.\n\nOne angry resident put it simply: "This isn't about sport; it's about a council that's more interested in building monuments than fixing the roads." The stadium is getting an upgrade, but the community is left wondering if it’s getting a raw deal."` }
+      }
+    };
+
+    const agentData = {
+      editor_agent: { name: 'Sarah', title: 'Editor-in-Chief', icon: '👩🏽‍💼', row: 1, descriptions: ["Alright team, listen up. We've got a new case: the Inner West Council meeting. This isn't a book club, people; this is a story. Alex, get to the archives and give me the intel. The clock is ticking.", "The documents are prepped. Now, the real hunt begins. Maya, Jake—I need you to dig for the truth. Chloe, give me the angle that will set this town on fire. Get to it!", "Well done, team. The story is a masterpiece. We took raw data and forged it into a firebrand piece of journalism. The public will have its answers. You all deserve a raise... and a new assignment."], clickCount: 0 },
+      rag_agent: { name: 'Alex', title: 'Data Ingestion Specialist', icon: '👨🏾‍💻', row: 2, descriptions: ["Ah, a new set of scrolls! I am currently immersing myself in the digital tomes of the council agenda. I will categorize, cross-reference, and build a library of ancient truths.", "Behold! The archives have been fully absorbed. I have unearthed the ley lines of this meeting: 'Leichhardt Oval,' 'Cooks River Path,' 'Kerbside Waste,' and the powerful 'Newtown DA.' The knowledge is yours to wield."], document: { title: "Meeting Minutes Excerpt", content: minutesPages }},
+      resident_questions_agent: { name: 'Maya', title: 'Community Liaison', icon: '👵🏼', row: 2, clickCount: 0, descriptions: ["Oh, the whispers are getting louder! I can feel the community's frustration. They're worried about their bins and the new FOGO service. I'm channeling their anxieties into questions that demand answers!", "I've felt their concerns on the Summer Hill Village redevelopment and the parking schemes. My questions are forged from the collective voice of the people. This is their story."], document: { title: "Maya's Community Questions", content: `<ul><li>How will the new FOGO service affect my weekly waste collection schedule?</li><li>Will the proposed Summer Hill Village redevelopment provide adequate public spaces and community facilities?</li><li>What will the cost be for a new Marrickville parking permit, and what are the restrictions?</li><li>How can residents provide feedback on the proposed Cooks River pedestrian and cycle path?</li></ul>`}},
+      investigator_agent: { name: 'Jake', title: 'Investigative Journalist', icon: '🕵️', row: 2, clickCount: 0, descriptions: ["Let's cut the bull. Every 'proposal' is a cover-up. I'm digging into that Newtown DA, looking for the backroom deals and the paper trail of greed. They think they can hide it? Not on my watch.", "I've also sniffed out a lead on that 'Night-Time Economy' panel. Sounds like a shady deal to me. I'm going to find out who's really pulling the strings and what they're trying to hide."], document: { title: "Jake's Tabloid Questions", content: `<ul><li>Is the conditional approval of the Newtown DA a payoff to developers?</li><li>What is the true cost of the Leichhardt Oval sports field upgrade, and are council funds being wasted?</li><li>Is the proposed night-time economy panel a secret plot to turn residential streets into party zones?</li><li>Will the single-use plastics ban be a financial burden on local festival organizers?</li></ul>`}},
+        // FIX 2: Chloe's static document is removed. Her advice is now in the story objects.
+      story_angle_agent: { name: 'Chloe', title: 'Story Analyst', icon: '👩🏻‍🎓', row: 2, clickCount: 0, descriptions: ["Probability of a compelling narrative is a function of conflict and community impact. I am running a deep scan on the ingested data to identify the optimal story arc.", "The analysis is complete. The Newtown DA has a 97.4% chance of being our most impactful story. Its high-stakes conflict and emotional resonance with the local population make it the logical choice. The data does not lie."]},
+      reporter_agent: { name: 'Sam', title: 'Senior Reporter', icon: '👨🏼‍🦱', row: 3, descriptions: ["I am waiting on Chloe!!", "A new tale of civic struggle begins. I will now lay the foundation of this story, building upon the facts with a clear, uncompromising voice. This is the first draft of history.", "The story is written. It is a true and unvarnished account of the council's decision and the community's response. It is a monument of truth, ready for final refinement."]},
+      producer_agent: { name: 'Ben', title: 'Producer', icon: '🧑🏿‍💼', row: 3, descriptions: ["I am waiting on Sam to write his story!", "Okay, let's make this thing pop. 'Truth' is great, but 'viral' is better. I'm crafting a headline that will break the internet and a lead that will hook a reader in 3 seconds flat. Get ready for clicks.", "The story is finished. I've turned the raw facts into a powerful piece of journalism that is ready for a digital audience."]}
+    };
+
+    const modalOverlay = document.getElementById('modal-overlay');
+    const storyChoiceOverlay = document.getElementById('story-choice-overlay');
+    const documentOverlay = document.getElementById('document-overlay');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDescription = document.getElementById('modal-description');
+    const modalStoryButton = document.getElementById('modal-story-button');
+    const modalDocButton = document.getElementById('modal-doc-button');
+    const modalCloseButton = document.getElementById('modal-close-button');
+    const documentTitle = document.getElementById('document-title');
+    const documentContent = document.getElementById('document-content');
+    const prevPageButton = document.getElementById('prev-page');
+    const nextPageButton = document.getElementById('next-page');
+    const pageCounter = document.getElementById('page-counter');
+    const documentCloseButton = document.getElementById('document-close-button');
+    const resetButton = document.getElementById('reset-button');
+    const corkboard = document.getElementById('corkboard');
+    const storyDisplay = document.getElementById('story-display');
+    const deadlineClock = document.getElementById('deadline-clock');
+    const agents = {};
+
+    let clockInterval;
+    
+    function updateClock(startTime) { const now = Date.now(); const elapsed = Math.floor((now - startTime) / 1000); const minutes = Math.floor(elapsed / 60); const seconds = elapsed % 60; deadlineClock.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`; }
+    function updateAgentStates() { Object.keys(agentData).forEach(key => { const station = agents[key]; station.classList.remove('inactive'); station.classList.remove('ready-to-praise'); if (currentStage === 0) { if (key !== 'editor_agent') station.classList.add('inactive'); } else if (currentStage === 1) { if (key !== 'editor_agent' && key !== 'rag_agent') station.classList.add('inactive');} else if (currentStage === 2) { if (!['editor_agent', 'rag_agent', 'resident_questions_agent', 'investigator_agent', 'story_angle_agent'].includes(key)) station.classList.add('inactive');} else if (currentStage === 3) { if (!chloeSelected || !['editor_agent', 'rag_agent', 'story_angle_agent', 'reporter_agent', 'producer_agent'].includes(key)) station.classList.add('inactive');} if (samStoryWritten && benStoryWritten) { Object.keys(agentData).forEach(k => { if (k !== 'editor_agent') agents[k].classList.add('inactive'); }); agents['editor_agent'].classList.remove('inactive'); agents['editor_agent'].classList.add('ready-to-praise'); } }); }
+    function showModal(key) {
+      const agent = agentData[key];
+      const station = agents[key];
+      if (station.classList.contains('inactive')) return;
+      if (key === 'story_angle_agent' && currentStage === 2) { storyChoiceOverlay.style.display = 'flex'; return; }
+      modalTitle.innerHTML = `<span class="modal-icon">${agent.icon}</span>${agent.name}, ${agent.title}`;
+      let descriptionIndex = 0;
+      if (key === 'editor_agent') { descriptionIndex = (samStoryWritten && benStoryWritten) ? 2 : ((currentStage > 0) ? 1 : 0); } else if (key === 'rag_agent') { descriptionIndex = (currentStage > 1) ? 1 : 0; } else if (['resident_questions_agent', 'investigator_agent'].includes(key)) { descriptionIndex = (agent.clickCount > 0) ? 1 : 0; } else if (key === 'reporter_agent') { if (!chloeSelected) { descriptionIndex = 0; } else { agent.clickCount = (agent.clickCount || 0) + 1; descriptionIndex = agent.clickCount > 1 ? 2 : 1; if (agent.clickCount === 1) samStoryWritten = true; }} else if (key === 'producer_agent') { if (!samStoryWritten) { descriptionIndex = 0; } else { agent.clickCount = (agent.clickCount || 0) + 1; descriptionIndex = agent.clickCount > 1 ? 2 : 1; if (agent.clickCount === 1) benStoryWritten = true; }}
+      modalDescription.textContent = agent.descriptions[descriptionIndex];
+      modalOverlay.style.display = 'flex';
+      if ((key === 'reporter_agent' && chloeSelected) || (key === 'producer_agent' && samStoryWritten)) {
+        modalStoryButton.style.display = 'block';
+        if (key === 'reporter_agent') { modalStoryButton.onclick = () => showDocument(stories[selectedStory].sam); } else if (key === 'producer_agent') { modalStoryButton.onclick = () => showDocument(stories[selectedStory].ben); }
+      } else { modalStoryButton.style.display = 'none'; }
+        
+        // FIX 3: New dynamic logic for the document/advice button
+      if (agent.document) {
+          modalDocButton.style.display = 'block';
+          if (key === 'rag_agent') { modalDocButton.textContent = 'See Minutes Page'; modalDocButton.onclick = () => showDocumentPages(agent.document); } 
+            else if (['resident_questions_agent', 'investigator_agent'].includes(key)) { modalDocButton.textContent = 'See Questions'; modalDocButton.onclick = () => showDocument(agent.document); }
+      } else if (key === 'story_angle_agent' && selectedStory) {
+            modalDocButton.style.display = 'block';
+            modalDocButton.textContent = 'See Story Advice';
+            modalDocButton.onclick = () => showDocument({ title: "Chloe's Story Angle Advice", content: stories[selectedStory].advice });
+        } else {
+            modalDocButton.style.display = 'none';
+        }
+
+      if (key === 'editor_agent' && currentStage === 0) { currentStage = 1; } else if (key === 'rag_agent' && currentStage === 1) { currentStage = 2; } else if (['resident_questions_agent', 'investigator_agent'].includes(key) && currentStage === 2) { agent.clickCount = (agent.clickCount || 0) + 1; questionsAgentClickedCount++; }
+      updateAgentStates();
+    }
+    function showDocument(doc) { modalOverlay.style.display = 'none'; storyChoiceOverlay.style.display = 'none'; documentTitle.textContent = doc.title; documentContent.innerHTML = doc.content.replace(/\n/g, '<br>'); documentOverlay.style.display = 'flex'; prevPageButton.style.display = 'none'; nextPageButton.style.display = 'none'; pageCounter.style.display = 'none'; }
+    function showDocumentPages(doc) { modalOverlay.style.display = 'none'; documentTitle.textContent = doc.title; documentContent.innerHTML = doc.content[alexCurrentPage]; documentOverlay.style.display = 'flex'; prevPageButton.style.display = 'block'; nextPageButton.style.display = 'block'; pageCounter.style.display = 'block'; updatePageControls(); }
+    function updatePageControls() { pageCounter.textContent = `Page ${alexCurrentPage + 1} of ${minutesPages.length}`; prevPageButton.disabled = alexCurrentPage === 0; nextPageButton.disabled = alexCurrentPage === minutesPages.length - 1; }
+    prevPageButton.onclick = () => { if (alexCurrentPage > 0) { alexCurrentPage--; documentContent.innerHTML = minutesPages[alexCurrentPage]; updatePageControls(); } };
+    nextPageButton.onclick = () => { if (alexCurrentPage < minutesPages.length - 1) { alexCurrentPage++; documentContent.innerHTML = minutesPages[alexCurrentPage]; updatePageControls(); } };
+    function hideModal() { modalOverlay.style.display = 'none'; storyChoiceOverlay.style.display = 'none'; }
+    function hideDocument() { documentOverlay.style.display = 'none'; }
+    function displayStoryDetails(storyKey) { const story = stories[storyKey]; if (!story) return; storyDisplay.innerHTML = `<img src="${story.image}" alt="Story banner for ${story.title}"><h3>${story.title}</h3><p>${story.summary}</p>`; storyDisplay.style.display = 'block'; corkboard.style.display = 'block'; }
+    function resetSimulation() { currentStage = 0; questionsAgentClickedCount = 0; chloeSelected = false; samStoryWritten = false; benStoryWritten = false; selectedStory = null; alexCurrentPage = 0; Object.keys(agentData).forEach(key => { if (agentData[key].clickCount !== undefined) agentData[key].clickCount = 0; }); hideModal(); hideDocument(); corkboard.style.display = 'none'; storyDisplay.style.display = 'none'; storyDisplay.innerHTML = ''; updateAgentStates(); startTime = Date.now(); }
+    Object.keys(agentData).forEach(key => { const agent = agentData[key]; const station = document.createElement('div'); station.className = 'agent-station'; station.innerHTML = `<span class="agent-icon">${agent.icon}</span><span class="agent-name">${agent.name}</span><span class="agent-title">${agent.title}</span>`; station.onclick = () => showModal(key); document.getElementById(`row-${agent.row}`).appendChild(station); agents[key] = station; });
+    document.getElementById('choice-1').onclick = () => { selectedStory = 'newtown'; chloeSelected = true; storyChoiceOverlay.style.display = 'none'; displayStoryDetails(selectedStory); currentStage = 3; updateAgentStates(); };
+    document.getElementById('choice-2').onclick = () => { selectedStory = 'leichhardt'; chloeSelected = true; storyChoiceOverlay.style.display = 'none'; displayStoryDetails(selectedStory); currentStage = 3; updateAgentStates(); };
+    modalCloseButton.onclick = hideModal;
+    documentCloseButton.onclick = hideDocument;
+    resetButton.onclick = resetSimulation;
+    let startTime = Date.now();
+    clockInterval = setInterval(() => updateClock(startTime), 1000);
+    updateAgentStates();
+  </script>
+</body>
+</html>
